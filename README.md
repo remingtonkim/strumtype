@@ -2,7 +2,7 @@
 
 ## Live site
 
-[Open StrumType](https://remingtonkim.github.io/wavetype/)
+[Open StrumType](https://remingtonkim.github.io/strumtype/)
 
 ## Run locally
 
