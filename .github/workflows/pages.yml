@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -26,9 +27,5 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
-          exclude: |
-            .git/
-            .github/
-            .DS_Store
       - id: deployment
         uses: actions/deploy-pages@v4
