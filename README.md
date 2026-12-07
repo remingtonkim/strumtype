@@ -46,9 +46,8 @@ Active vertical lines play without gaps between letters; only an actual space
 adds a short 120 ms rest. Use **Pause**/**Resume** to control playback; the
 active line is highlighted light blue.
 Alphabet, typing, and individual-letter playback use independent audio
-channels. Alphabet and typing playback can run simultaneously and continue
-when switching tabs. Switching tabs pauses individual-letter playback; return
-to the edited letter to resume it.
+channels. Switching tabs automatically pauses any active playback; return to
+the corresponding tab or edited letter and use **Resume** to continue.
 
 Use **Export OTF font** to download an installable OpenType font. Its A–Z
 capitals and a–z lowercase characters use the edited StrumType capital

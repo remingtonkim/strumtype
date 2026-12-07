@@ -765,7 +765,7 @@
   }
 
   function selectTab(tab) {
-    if (tab !== activeTab) pauseLetterPlaybackForTabSwitch();
+    if (tab !== activeTab) pauseAllPlaybackForTabSwitch();
     activeTab = tab;
     const isTyping = tab === "typing";
     alphabetTab.setAttribute("aria-selected", String(!isTyping));
@@ -1220,19 +1220,21 @@
       : pausePlaybackState("alphabet");
   }
 
-  function pauseLetterPlaybackForTabSwitch() {
-    const state = letterPlaybackState;
-    if (!state) return;
-    if (state.pauseTransition) {
-      state.pauseRequested = true;
-      return;
-    }
-    if (state.paused) return;
-    if (!state.ready) {
-      state.pauseRequested = true;
-      return;
-    }
-    pausePlaybackState("letter");
+  function pauseAllPlaybackForTabSwitch() {
+    ["letter", "alphabet", "typing"].forEach((playbackChannel) => {
+      const state = getPlaybackState(playbackChannel);
+      if (!state) return;
+      if (state.pauseTransition) {
+        state.pauseRequested = true;
+        return;
+      }
+      if (state.paused) return;
+      if (!state.ready) {
+        state.pauseRequested = true;
+        return;
+      }
+      pausePlaybackState(playbackChannel);
+    });
   }
 
   function discardPausedLetterPlayback() {
