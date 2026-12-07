@@ -3,6 +3,7 @@
   const LINE_COUNT = 8;
   const LETTER_SOUND_DURATION = 1;
   const TYPING_SPACE_DURATION = 0.12;
+  const ALPHABET_LETTER_GAP = 0.08;
   const PREVIOUS_LINE_COUNT = 10;
   const PROFILE_SAMPLES = 64;
   const STORAGE_KEY = "strumtype-alphabet-v2";
@@ -23,6 +24,11 @@
   const workspace = document.querySelector("#workspace");
   const alphabetTab = document.querySelector("#alphabet-tab");
   const typingTab = document.querySelector("#typing-tab");
+  const alphabetActions = document.querySelector("#alphabet-actions");
+  const alphabetSoundButton = document.querySelector("#play-alphabet-sound");
+  const pauseAlphabetSoundButton = document.querySelector("#pause-alphabet-sound");
+  const alphabetSpeedInput = document.querySelector("#alphabet-playback-speed");
+  const alphabetSpeedValue = document.querySelector("#alphabet-speed-value");
   const typingInput = document.querySelector("#typing-input");
   const typingActions = document.querySelector("#typing-actions");
   const clearTypingTextButton = document.querySelector("#clear-typing-text");
@@ -551,6 +557,15 @@
 
       profiles.forEach((profile, lineIndex) => {
         drawProfileLine(profile, firstX + lineIndex * lineGap, lineLayout, targetContext, showLines);
+        drawPlaybackHighlight(
+          targetContext,
+          profile,
+          lineIndex,
+          lineLayout,
+          firstX + lineIndex * lineGap,
+          letter,
+          typingPlaybackState?.button === alphabetSoundButton ? index : null
+        );
       });
     });
 
@@ -702,6 +717,7 @@
   }
 
   function selectLetter(letter) {
+    if (typingPlaybackState?.button === alphabetSoundButton) pausePlaybackState(true);
     if (letterPlaybackState?.paused && letterPlaybackState.letter !== letter) {
       discardPausedLetterPlayback();
     }
@@ -711,6 +727,7 @@
     mode = "edit";
     workspace.dataset.mode = mode;
     workspaceHeading.hidden = false;
+    alphabetActions.hidden = true;
     gridInstructions.hidden = true;
     editorInstructions.hidden = false;
     backButton.hidden = false;
@@ -728,6 +745,7 @@
     mode = "grid";
     workspace.dataset.mode = mode;
     workspaceHeading.hidden = true;
+    alphabetActions.hidden = activeTab !== "alphabet";
     gridInstructions.hidden = false;
     editorInstructions.hidden = true;
     backButton.hidden = true;
@@ -754,6 +772,7 @@
       gridInstructions.hidden = true;
       editorInstructions.hidden = true;
       typingActions.hidden = false;
+      alphabetActions.hidden = true;
       typingInstructions.hidden = false;
       canvas.style.cursor = "text";
       canvas.setAttribute("aria-label", "Typing preview. Type capital letters A to Z; spaces make eight thin lines.");
@@ -771,6 +790,7 @@
     }
 
     typingActions.hidden = true;
+    alphabetActions.hidden = false;
     typingInstructions.hidden = true;
     typingInput.blur();
     typingInput.hidden = true;
@@ -828,24 +848,41 @@
 
   function updatePlaybackButtons() {
     const letterIsPlaying = Boolean(letterPlaybackState && !letterPlaybackState.paused);
+    const isAlphabetPlayback = typingPlaybackState?.button === alphabetSoundButton;
+    const isTypingPlayback = typingPlaybackState?.button === typingSoundButton;
     const typingHasPlayback = Boolean(typingPlaybackState);
     const canResumeLetter = letterPlaybackState?.paused &&
       letterPlaybackState.letter === currentLetter;
     playSoundButton.disabled = letterIsPlaying || Boolean(letterPlaybackState?.pauseTransition);
+    alphabetSoundButton.disabled = typingHasPlayback;
     typingSoundButton.disabled = typingHasPlayback || typingText.length === 0;
-    clearTypingTextButton.disabled = typingHasPlayback || typingText.length === 0;
+    clearTypingTextButton.disabled = isTypingPlayback || typingText.length === 0;
     letterSpeedInput.disabled = Boolean(letterPlaybackState);
-    typingSpeedInput.disabled = typingHasPlayback;
-    pauseTypingSoundButton.hidden = !typingPlaybackState;
-    pauseTypingSoundButton.disabled =
-      !typingPlaybackState ||
+    alphabetSpeedInput.disabled = isAlphabetPlayback;
+    typingSpeedInput.disabled = isTypingPlayback;
+    pauseAlphabetSoundButton.hidden = !isAlphabetPlayback;
+    pauseAlphabetSoundButton.disabled =
+      !isAlphabetPlayback ||
       typingPlaybackState.pauseTransition ||
       !typingPlaybackState.ready;
-    pauseTypingSoundButton.textContent = typingPlaybackState?.paused ? "Resume" : "Pause";
+    pauseAlphabetSoundButton.textContent = isAlphabetPlayback && typingPlaybackState.paused
+      ? "Resume"
+      : "Pause";
+    pauseTypingSoundButton.hidden = !isTypingPlayback;
+    pauseTypingSoundButton.disabled =
+      !isTypingPlayback ||
+      typingPlaybackState.pauseTransition ||
+      !typingPlaybackState.ready;
+    pauseTypingSoundButton.textContent = isTypingPlayback && typingPlaybackState.paused
+      ? "Resume"
+      : "Pause";
     playSoundButton.textContent = letterIsPlaying
       ? "Playing…"
       : canResumeLetter ? "Resume" : "Play Sound";
-    typingSoundButton.textContent = typingPlaybackState
+    alphabetSoundButton.textContent = isAlphabetPlayback
+      ? typingPlaybackState.paused ? "Paused" : "Playing…"
+      : "Play Alphabet";
+    typingSoundButton.textContent = isTypingPlayback
       ? typingPlaybackState.paused ? "Paused" : "Playing…"
       : "Play Sound";
   }
@@ -929,7 +966,7 @@
   }
 
   async function playSoundSequence(events, duration, button, letter = null) {
-    const isTyping = button === typingSoundButton;
+    const isTyping = button !== playSoundButton;
     if (getPlaybackState(isTyping)) return;
     if (!window.AudioContext) {
       saveStatus.textContent = "Audio playback is not supported in this browser.";
@@ -1048,6 +1085,18 @@
     );
   }
 
+  function playAlphabetSound() {
+    const events = [];
+    const letterDuration = LETTER_SOUND_DURATION / Number(alphabetSpeedInput.value);
+    let offset = 0;
+    LETTERS.forEach((letter, index) => {
+      events.push(...letterSoundEvents(letter, offset, index, letterDuration));
+      offset += letterDuration;
+      if (index < LETTERS.length - 1) offset += ALPHABET_LETTER_GAP;
+    });
+    return playSoundSequence(events, offset, alphabetSoundButton);
+  }
+
   function clearTypingText() {
     typingText = "";
     typingInput.value = "";
@@ -1138,6 +1187,17 @@
 
   function toggleTypingPlaybackPause() {
     if (!typingPlaybackState?.ready || typingPlaybackState.pauseTransition) return;
+    return typingPlaybackState.paused
+      ? resumePlaybackState(true)
+      : pausePlaybackState(true);
+  }
+
+  function toggleAlphabetPlaybackPause() {
+    if (
+      typingPlaybackState?.button !== alphabetSoundButton ||
+      !typingPlaybackState.ready ||
+      typingPlaybackState.pauseTransition
+    ) return;
     return typingPlaybackState.paused
       ? resumePlaybackState(true)
       : pausePlaybackState(true);
@@ -1724,6 +1784,7 @@
     output.textContent = `${Number(input.value)}×`;
   };
   updateSpeedLabel(letterSpeedInput, letterSpeedValue);
+  updateSpeedLabel(alphabetSpeedInput, alphabetSpeedValue);
   updateSpeedLabel(typingSpeedInput, typingSpeedValue);
 
   canvas.addEventListener("pointerdown", onPointerDown);
@@ -1764,10 +1825,13 @@
   canvas.setAttribute("role", "application");
   removePointButton.addEventListener("click", removeSelectedPoint);
   playSoundButton.addEventListener("click", playLetterSound);
+  alphabetSoundButton.addEventListener("click", playAlphabetSound);
+  pauseAlphabetSoundButton.addEventListener("click", toggleAlphabetPlaybackPause);
   clearTypingTextButton.addEventListener("click", clearTypingText);
   typingSoundButton.addEventListener("click", playTypedSound);
   pauseTypingSoundButton.addEventListener("click", toggleTypingPlaybackPause);
   letterSpeedInput.addEventListener("input", () => updateSpeedLabel(letterSpeedInput, letterSpeedValue));
+  alphabetSpeedInput.addEventListener("input", () => updateSpeedLabel(alphabetSpeedInput, alphabetSpeedValue));
   typingSpeedInput.addEventListener("input", () => updateSpeedLabel(typingSpeedInput, typingSpeedValue));
   resetLetterButton.addEventListener("click", resetCurrentLetter);
   resetAllButton.addEventListener("click", () => {

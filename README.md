@@ -25,6 +25,10 @@ position with thickness plays simultaneously, with volume scaled to its width.
 The **Playback speed** slider adjusts speed from 0.25×–4× (default 1×).
 Vertical position maps from middle C (C4) at the bottom to C5 at the top; the
 currently sounding line is highlighted light blue.
+On the **Alphabet** tab, **Play Alphabet** plays A–Z in order with a short
+80 ms pause between letters. Its playback speed is adjustable from 0.25×–4×
+(default 2×); use **Pause**/**Resume** to control playback, and the active
+letter is highlighted in the alphabet grid.
 **Show Lines** toggles the thin baseline strokes in the alphabet preview,
 poster, and OTF export. **Reset all letters** restores the alphabet from the
 selected font. Export the alphabet or typed text as an 18 × 24 inch PDF. The

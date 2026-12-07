@@ -45,6 +45,15 @@
             <button class="workspace-tab" id="alphabet-tab" type="button" role="tab" aria-selected="true" aria-controls="workspace-canvas">Alphabet</button>
             <button class="workspace-tab" id="typing-tab" type="button" role="tab" aria-selected="false" aria-controls="workspace-canvas">Typing</button>
           </nav>
+          <div class="alphabet-actions" id="alphabet-actions">
+            <button class="quiet-button" id="play-alphabet-sound" type="button">Play Alphabet</button>
+            <label class="speed-control" for="alphabet-playback-speed">
+              <span>Playback speed</span>
+              <input id="alphabet-playback-speed" type="range" min="0.25" max="4" step="0.25" value="2" aria-label="Alphabet playback speed">
+              <output id="alphabet-speed-value" for="alphabet-playback-speed">2×</output>
+            </label>
+            <button class="quiet-button" id="pause-alphabet-sound" type="button" hidden disabled>Pause</button>
+          </div>
           <div class="typing-actions" id="typing-actions" hidden>
             <button class="quiet-button" id="clear-typing-text" type="button" disabled>Clear Text</button>
             <button class="quiet-button" id="play-typing-sound" type="button" disabled>Play Sound</button>
@@ -80,7 +89,7 @@
             </canvas>
           </div>
           <input class="typing-input" id="typing-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" hidden tabindex="-1" aria-hidden="true" aria-label="Type capital letters A to Z. Space inserts eight thin lines.">
-          <p class="instructions" id="grid-instructions">Click a letter to edit its 8 × 8 grid.</p>
+          <p class="instructions" id="grid-instructions">Click a letter to edit its 8 × 8 grid. Play Alphabet sequences A–Z with a short pause between letters.</p>
           <p class="instructions" id="editor-instructions" hidden>Click a grid point to add a width point. Drag its <strong>W</strong> handle sideways or its <strong>H</strong> handle vertically. Play Sound sequences the eight lines at the selected speed; notes at every thick vertical position play together, with volume based on width, from C4 at the bottom to C5 at the top.</p>
           <p class="instructions" id="typing-instructions" hidden>Type capital A–Z silently. Space adds eight thin lines. Press Backspace or use Clear Text to edit. Play Sound plays the sequence at the selected speed, continuously between letters and with very short pauses only for spaces. Pause or resume playback with the adjacent button.</p>
         </section>

@@ -137,6 +137,7 @@ button, select { font: inherit; }
   font-weight: 600;
 }
 
+.alphabet-actions,
 .typing-actions {
   width: min(100%, 760px);
   display: flex;
@@ -147,6 +148,8 @@ button, select { font: inherit; }
   flex: 0 0 auto;
   padding-top: 8px;
 }
+
+.alphabet-actions { margin-bottom: 8px; }
 
 .workspace-heading {
   width: min(100%, 760px);
