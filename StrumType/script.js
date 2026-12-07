@@ -66,8 +66,10 @@
   let drag = null;
   let saveTimer = null;
   let letterAudioContext = null;
+  let alphabetAudioContext = null;
   let typingAudioContext = null;
   let letterPlaybackState = null;
+  let alphabetPlaybackState = null;
   let typingPlaybackState = null;
   let canvasWidth = 0;
   let canvasHeight = 0;
@@ -358,10 +360,17 @@
     targetContext.fill();
   }
 
-  function drawPlaybackHighlight(targetContext, profile, lineIndex, layout, x, letter, characterIndex = null) {
-    const note = characterIndex === null
-      ? letterPlaybackState?.activeNote
-      : typingPlaybackState?.activeNote;
+  function drawPlaybackHighlight(
+    targetContext,
+    profile,
+    lineIndex,
+    layout,
+    x,
+    letter,
+    characterIndex = null,
+    playbackChannel = characterIndex === null ? "letter" : "typing"
+  ) {
+    const note = getPlaybackState(playbackChannel)?.activeNote;
     if (
       !note ||
       note.lineIndex !== lineIndex ||
@@ -564,7 +573,8 @@
           lineLayout,
           firstX + lineIndex * lineGap,
           letter,
-          typingPlaybackState?.button === alphabetSoundButton ? index : null
+          index,
+          "alphabet"
         );
       });
     });
@@ -717,7 +727,7 @@
   }
 
   function selectLetter(letter) {
-    if (typingPlaybackState?.button === alphabetSoundButton) pausePlaybackState(true);
+    if (alphabetPlaybackState) pausePlaybackState("alphabet");
     if (letterPlaybackState?.paused && letterPlaybackState.letter !== letter) {
       discardPausedLetterPlayback();
     }
@@ -755,7 +765,7 @@
   }
 
   function selectTab(tab) {
-    if (tab !== activeTab) pauseAllPlaybackForTabSwitch();
+    if (tab !== activeTab) pauseLetterPlaybackForTabSwitch();
     activeTab = tab;
     const isTyping = tab === "typing";
     alphabetTab.setAttribute("aria-selected", String(!isTyping));
@@ -832,9 +842,9 @@
         typingIndex,
         start: offset + sequenceIndex * lineDuration,
         duration: lineDuration,
-        notes: Array.from({ length: 13 }, (_, pitchIndex) => {
-          const midiNote = 72 - pitchIndex;
-          const t = pitchIndex / 12;
+        notes: Array.from({ length: 25 }, (_, pitchIndex) => {
+          const midiNote = 84 - pitchIndex;
+          const t = pitchIndex / 24;
           const width = profilePressure(profile, t);
           return {
             frequency: 440 * 2 ** ((midiNote - 69) / 12),
@@ -848,14 +858,13 @@
 
   function updatePlaybackButtons() {
     const letterIsPlaying = Boolean(letterPlaybackState && !letterPlaybackState.paused);
-    const isAlphabetPlayback = typingPlaybackState?.button === alphabetSoundButton;
-    const isTypingPlayback = typingPlaybackState?.button === typingSoundButton;
-    const typingHasPlayback = Boolean(typingPlaybackState);
+    const isAlphabetPlayback = Boolean(alphabetPlaybackState);
+    const isTypingPlayback = Boolean(typingPlaybackState);
     const canResumeLetter = letterPlaybackState?.paused &&
       letterPlaybackState.letter === currentLetter;
     playSoundButton.disabled = letterIsPlaying || Boolean(letterPlaybackState?.pauseTransition);
-    alphabetSoundButton.disabled = typingHasPlayback;
-    typingSoundButton.disabled = typingHasPlayback || typingText.length === 0;
+    alphabetSoundButton.disabled = isAlphabetPlayback;
+    typingSoundButton.disabled = isTypingPlayback || typingText.length === 0;
     clearTypingTextButton.disabled = isTypingPlayback || typingText.length === 0;
     letterSpeedInput.disabled = Boolean(letterPlaybackState);
     alphabetSpeedInput.disabled = isAlphabetPlayback;
@@ -863,9 +872,9 @@
     pauseAlphabetSoundButton.hidden = !isAlphabetPlayback;
     pauseAlphabetSoundButton.disabled =
       !isAlphabetPlayback ||
-      typingPlaybackState.pauseTransition ||
-      !typingPlaybackState.ready;
-    pauseAlphabetSoundButton.textContent = isAlphabetPlayback && typingPlaybackState.paused
+      alphabetPlaybackState.pauseTransition ||
+      !alphabetPlaybackState.ready;
+    pauseAlphabetSoundButton.textContent = isAlphabetPlayback && alphabetPlaybackState.paused
       ? "Resume"
       : "Pause";
     pauseTypingSoundButton.hidden = !isTypingPlayback;
@@ -880,24 +889,31 @@
       ? "Playing…"
       : canResumeLetter ? "Resume" : "Play Sound";
     alphabetSoundButton.textContent = isAlphabetPlayback
-      ? typingPlaybackState.paused ? "Paused" : "Playing…"
+      ? alphabetPlaybackState.paused ? "Paused" : "Playing…"
       : "Play Alphabet";
     typingSoundButton.textContent = isTypingPlayback
       ? typingPlaybackState.paused ? "Paused" : "Playing…"
       : "Play Sound";
   }
 
-  function getPlaybackState(isTyping) {
-    return isTyping ? typingPlaybackState : letterPlaybackState;
+  function getPlaybackState(playbackChannel) {
+    if (playbackChannel === "alphabet") return alphabetPlaybackState;
+    if (playbackChannel === "typing") return typingPlaybackState;
+    return letterPlaybackState;
   }
 
-  function setPlaybackState(isTyping, state) {
-    if (isTyping) typingPlaybackState = state;
+  function setPlaybackState(playbackChannel, state) {
+    if (playbackChannel === "alphabet") alphabetPlaybackState = state;
+    else if (playbackChannel === "typing") typingPlaybackState = state;
     else letterPlaybackState = state;
   }
 
-  function getAudioContext(isTyping) {
-    if (isTyping) {
+  function getAudioContext(playbackChannel) {
+    if (playbackChannel === "alphabet") {
+      if (!alphabetAudioContext) alphabetAudioContext = new window.AudioContext();
+      return alphabetAudioContext;
+    }
+    if (playbackChannel === "typing") {
       if (!typingAudioContext) typingAudioContext = new window.AudioContext();
       return typingAudioContext;
     }
@@ -905,8 +921,8 @@
     return letterAudioContext;
   }
 
-  function schedulePlaybackEnd(isTyping) {
-    const state = getPlaybackState(isTyping);
+  function schedulePlaybackEnd(playbackChannel) {
+    const state = getPlaybackState(playbackChannel);
     if (!state || state.paused) return;
     if (state.endTimer !== null) window.clearTimeout(state.endTimer);
     const remaining = Math.max(
@@ -914,13 +930,13 @@
       state.duration - (state.context.currentTime - state.startTime)
     );
     state.endTimer = window.setTimeout(
-      () => finishSoundPlayback(isTyping),
+      () => finishSoundPlayback(playbackChannel),
       Math.ceil(remaining * 1000) + 75
     );
   }
 
-  function finishSoundPlayback(isTyping) {
-    const state = getPlaybackState(isTyping);
+  function finishSoundPlayback(playbackChannel) {
+    const state = getPlaybackState(playbackChannel);
     if (!state) return;
     if (state.frame !== null) {
       window.cancelAnimationFrame(state.frame);
@@ -930,18 +946,18 @@
       window.clearTimeout(state.endTimer);
       state.endTimer = null;
     }
-    setPlaybackState(isTyping, null);
+    setPlaybackState(playbackChannel, null);
     updatePlaybackButtons();
     render();
-    if (isTyping) focusTypingInput();
+    if (playbackChannel === "typing") focusTypingInput();
   }
 
-  function updatePlaybackDisplay(isTyping) {
-    const state = getPlaybackState(isTyping);
+  function updatePlaybackDisplay(playbackChannel) {
+    const state = getPlaybackState(playbackChannel);
     if (!state || state.paused) return;
     const elapsed = state.context.currentTime - state.startTime;
     if (elapsed >= state.duration) {
-      finishSoundPlayback(isTyping);
+      finishSoundPlayback(playbackChannel);
       return;
     }
 
@@ -962,12 +978,14 @@
       state.activeNote = currentNote;
       render();
     }
-    state.frame = window.requestAnimationFrame(() => updatePlaybackDisplay(isTyping));
+    state.frame = window.requestAnimationFrame(() => updatePlaybackDisplay(playbackChannel));
   }
 
   async function playSoundSequence(events, duration, button, letter = null) {
-    const isTyping = button !== playSoundButton;
-    if (getPlaybackState(isTyping)) return;
+    const playbackChannel = button === playSoundButton
+      ? "letter"
+      : button === alphabetSoundButton ? "alphabet" : "typing";
+    if (getPlaybackState(playbackChannel)) return;
     if (!window.AudioContext) {
       saveStatus.textContent = "Audio playback is not supported in this browser.";
       return;
@@ -975,7 +993,7 @@
 
     let state;
     try {
-      const context = getAudioContext(isTyping);
+      const context = getAudioContext(playbackChannel);
       state = {
         button,
         context,
@@ -992,10 +1010,10 @@
         ready: false,
         startTime: 0,
       };
-      setPlaybackState(isTyping, state);
+      setPlaybackState(playbackChannel, state);
       updatePlaybackButtons();
       await context.resume();
-      if (getPlaybackState(isTyping) !== state) return;
+      if (getPlaybackState(playbackChannel) !== state) return;
 
       const firstNoteTime = context.currentTime + 0.025;
       events.forEach((event) => {
@@ -1031,14 +1049,14 @@
       updatePlaybackButtons();
       if (state.pauseRequested) {
         state.pauseRequested = false;
-        await pausePlaybackState(isTyping);
+        await pausePlaybackState(playbackChannel);
       } else {
-        state.frame = window.requestAnimationFrame(() => updatePlaybackDisplay(isTyping));
-        schedulePlaybackEnd(isTyping);
+        state.frame = window.requestAnimationFrame(() => updatePlaybackDisplay(playbackChannel));
+        schedulePlaybackEnd(playbackChannel);
       }
     } catch (error) {
-      if (!state || getPlaybackState(isTyping) === state) {
-        setPlaybackState(isTyping, null);
+      if (!state || getPlaybackState(playbackChannel) === state) {
+        setPlaybackState(playbackChannel, null);
       }
       updatePlaybackButtons();
       render();
@@ -1053,7 +1071,7 @@
       if (letterPlaybackState.letter !== currentLetter) {
         discardPausedLetterPlayback();
       } else {
-        return resumePlaybackState(false);
+        return resumePlaybackState("letter");
       }
     }
     const duration = LETTER_SOUND_DURATION / Number(letterSpeedInput.value);
@@ -1106,8 +1124,8 @@
     focusTypingInput();
   }
 
-  async function pausePlaybackState(isTyping) {
-    const state = getPlaybackState(isTyping);
+  async function pausePlaybackState(playbackChannel) {
+    const state = getPlaybackState(playbackChannel);
     if (
       !state ||
       state.paused ||
@@ -1132,21 +1150,21 @@
 
     try {
       await state.context.suspend();
-      if (getPlaybackState(isTyping) !== state) return;
+      if (getPlaybackState(playbackChannel) !== state) return;
       state.pauseRequested = false;
       if (state.context.currentTime - state.startTime >= state.duration) {
-        finishSoundPlayback(isTyping);
+        finishSoundPlayback(playbackChannel);
         return;
       }
       state.pauseTransition = false;
       updatePlaybackButtons();
     } catch (error) {
-      if (getPlaybackState(isTyping) !== state) return;
+      if (getPlaybackState(playbackChannel) !== state) return;
       state.paused = false;
       state.pauseTransition = false;
       state.pauseRequested = false;
-      state.frame = window.requestAnimationFrame(() => updatePlaybackDisplay(isTyping));
-      schedulePlaybackEnd(isTyping);
+      state.frame = window.requestAnimationFrame(() => updatePlaybackDisplay(playbackChannel));
+      schedulePlaybackEnd(playbackChannel);
       updatePlaybackButtons();
       saveStatus.textContent = error instanceof Error
         ? `Audio playback control failed: ${error.message}`
@@ -1154,28 +1172,28 @@
     }
   }
 
-  async function resumePlaybackState(isTyping) {
-    const state = getPlaybackState(isTyping);
+  async function resumePlaybackState(playbackChannel) {
+    const state = getPlaybackState(playbackChannel);
     if (!state || !state.paused || !state.ready || state.pauseTransition) return;
     state.pauseTransition = true;
     updatePlaybackButtons();
     try {
       await state.context.resume();
-      if (getPlaybackState(isTyping) !== state) return;
+      if (getPlaybackState(playbackChannel) !== state) return;
       if (state.pauseRequested) {
         state.pauseRequested = false;
         state.paused = false;
         state.pauseTransition = false;
-        await pausePlaybackState(isTyping);
+        await pausePlaybackState(playbackChannel);
         return;
       }
       state.paused = false;
       state.pauseTransition = false;
-      state.frame = window.requestAnimationFrame(() => updatePlaybackDisplay(isTyping));
-      schedulePlaybackEnd(isTyping);
+      state.frame = window.requestAnimationFrame(() => updatePlaybackDisplay(playbackChannel));
+      schedulePlaybackEnd(playbackChannel);
       updatePlaybackButtons();
     } catch (error) {
-      if (getPlaybackState(isTyping) !== state) return;
+      if (getPlaybackState(playbackChannel) !== state) return;
       state.pauseTransition = false;
       state.pauseRequested = false;
       updatePlaybackButtons();
@@ -1188,36 +1206,33 @@
   function toggleTypingPlaybackPause() {
     if (!typingPlaybackState?.ready || typingPlaybackState.pauseTransition) return;
     return typingPlaybackState.paused
-      ? resumePlaybackState(true)
-      : pausePlaybackState(true);
+      ? resumePlaybackState("typing")
+      : pausePlaybackState("typing");
   }
 
   function toggleAlphabetPlaybackPause() {
     if (
-      typingPlaybackState?.button !== alphabetSoundButton ||
-      !typingPlaybackState.ready ||
-      typingPlaybackState.pauseTransition
+      !alphabetPlaybackState?.ready ||
+      alphabetPlaybackState.pauseTransition
     ) return;
-    return typingPlaybackState.paused
-      ? resumePlaybackState(true)
-      : pausePlaybackState(true);
+    return alphabetPlaybackState.paused
+      ? resumePlaybackState("alphabet")
+      : pausePlaybackState("alphabet");
   }
 
-  function pauseAllPlaybackForTabSwitch() {
-    [false, true].forEach((isTyping) => {
-      const state = getPlaybackState(isTyping);
-      if (!state) return;
-      if (state.pauseTransition) {
-        state.pauseRequested = true;
-        return;
-      }
-      if (state.paused) return;
-      if (!state.ready) {
-        state.pauseRequested = true;
-        return;
-      }
-      pausePlaybackState(isTyping);
-    });
+  function pauseLetterPlaybackForTabSwitch() {
+    const state = letterPlaybackState;
+    if (!state) return;
+    if (state.pauseTransition) {
+      state.pauseRequested = true;
+      return;
+    }
+    if (state.paused) return;
+    if (!state.ready) {
+      state.pauseRequested = true;
+      return;
+    }
+    pausePlaybackState("letter");
   }
 
   function discardPausedLetterPlayback() {
