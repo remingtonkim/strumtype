@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="A font vertically and horizontally decomposed, representing notes and creating a new form of sound-based communication">
+    <title>StrumType</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="vendor/opentype.min.js" defer></script>
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <div class="editor">
+      <header class="editor-header">
+        <h1>StrumType</h1>
+      </header>
+
+      <main class="app-layout">
+        <aside class="control-panel" aria-label="StrumType controls">
+          <label class="font-control" for="font-select">
+            <span>Font</span>
+            <select id="font-select" aria-label="Starting font">
+              <option value="Helvetica, Arial, sans-serif">Helvetica</option>
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="'Times New Roman', serif">Times New Roman</option>
+              <option value="'Courier New', monospace">Courier New</option>
+              <option value="Impact, Haettenschweiler, sans-serif">Impact</option>
+              <option value="blank">Blank</option>
+            </select>
+          </label>
+          <button class="control-button" id="reset-all" type="button">Reset all letters</button>
+          <button class="control-button" id="export-pdf" type="button">Export 18 × 24 PDF</button>
+          <button class="control-button" id="export-otf" type="button">Export OTF font</button>
+          <label class="toggle-control" for="show-lines">
+            <span>Show Lines</span>
+            <input id="show-lines" type="checkbox" checked>
+          </label>
+          <span class="save-status" id="save-status" role="status">Changes save automatically</span>
+        </aside>
+
+        <section class="workspace" id="workspace" data-mode="grid" aria-label="Alphabet">
+          <nav class="workspace-tabs" role="tablist" aria-label="Workspace">
+            <button class="workspace-tab" id="alphabet-tab" type="button" role="tab" aria-selected="true" aria-controls="workspace-canvas">Alphabet</button>
+            <button class="workspace-tab" id="typing-tab" type="button" role="tab" aria-selected="false" aria-controls="workspace-canvas">Typing</button>
+          </nav>
+          <div class="typing-actions" id="typing-actions" hidden>
+            <button class="quiet-button" id="clear-typing-text" type="button" disabled>Clear Text</button>
+            <button class="quiet-button" id="play-typing-sound" type="button" disabled>Play Sound</button>
+            <label class="speed-control" for="typing-playback-speed">
+              <span>Playback speed</span>
+              <input id="typing-playback-speed" type="range" min="0.25" max="4" step="0.25" value="2" aria-label="Typing playback speed">
+              <output id="typing-speed-value" for="typing-playback-speed">2×</output>
+            </label>
+            <button class="quiet-button" id="pause-typing-sound" type="button" hidden disabled>Pause</button>
+          </div>
+
+          <div class="workspace-heading" id="workspace-heading" hidden>
+            <div>
+              <h2 id="current-letter">A</h2>
+              <p id="letter-description">Preset letterform · 8 vertical lines</p>
+            </div>
+            <div class="letter-actions">
+              <button class="quiet-button" id="play-sound" type="button" title="Play notes at each thick vertical position from bottom C4 to top C5, with volume based on width">Play Sound</button>
+              <label class="speed-control" for="letter-playback-speed">
+                <span>Playback speed</span>
+                <input id="letter-playback-speed" type="range" min="0.25" max="4" step="0.25" value="1" aria-label="Individual letter playback speed">
+                <output id="letter-speed-value" for="letter-playback-speed">1×</output>
+              </label>
+              <button class="quiet-button" id="remove-point" type="button" disabled>Remove point</button>
+              <button class="quiet-button" id="reset-letter" type="button">Reset letter</button>
+              <button class="quiet-button" id="back-to-alphabet" type="button">All letters</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap" id="workspace-canvas">
+            <canvas id="sheet" aria-label="Alphabet grid. Click a letter to edit it.">
+              Letterform editor canvas
+            </canvas>
+          </div>
+          <input class="typing-input" id="typing-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" hidden tabindex="-1" aria-hidden="true" aria-label="Type capital letters A to Z. Space inserts eight thin lines.">
+          <p class="instructions" id="grid-instructions">Click a letter to edit its 8 × 8 grid.</p>
+          <p class="instructions" id="editor-instructions" hidden>Click a grid point to add a width point. Drag its <strong>W</strong> handle sideways or its <strong>H</strong> handle vertically. Play Sound sequences the eight lines at the selected speed; notes at every thick vertical position play together, with volume based on width, from C4 at the bottom to C5 at the top.</p>
+          <p class="instructions" id="typing-instructions" hidden>Type capital A–Z silently. Space adds eight thin lines. Press Backspace or use Clear Text to edit. Play Sound plays the sequence at the selected speed, continuously between letters and with very short pauses only for spaces. Pause or resume playback with the adjacent button.</p>
+        </section>
+      </main>
+      <footer class="editor-footer">
+        <span>Jingjin Shi &amp; Remington Kim, 4.053 Fall 2026</span>
+        <span>A font vertically and horizontally decomposed, representing notes and creating a new form of sound-based communication</span>
+      </footer>
+    </div>
+  </body>
+</html>

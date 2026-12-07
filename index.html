@@ -4,122 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
-    <meta name="description" content="Turn an MP3 waveform into an alphabet with wavetype.">
-    <title>wavetype</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="app.js" defer></script>
+    <meta name="description" content="Create and edit a custom alphabet with StrumType.">
+    <title>StrumType</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body, main { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+      iframe { display: block; width: 100%; height: 100%; border: 0; }
+    </style>
   </head>
   <body>
-    <div id="home-page">
-      <header class="header">
-        <h1>wavetype</h1>
-      </header>
-      <main class="layout">
-        <aside class="controls" aria-label="Audio and font controls">
-          <div class="upload-control" id="drop-zone">
-            <button class="control-button" id="upload-button" type="button">Upload MP3</button>
-            <input id="audio-file" type="file" accept=".mp3,audio/mpeg" aria-label="Upload an MP3 file" hidden>
-          </div>
-          <audio id="audio-player" controls preload="metadata" hidden></audio>
-          <p class="upload-error" id="upload-error" role="alert" hidden></p>
-          <select id="font-select" aria-label="Font">
-            <option value="Helvetica, Arial, sans-serif">Helvetica</option>
-            <option value="Arial, Helvetica, sans-serif">Arial</option>
-            <option value="Georgia, serif">Georgia</option>
-            <option value="'Times New Roman', serif">Times New Roman</option>
-            <option value="'Courier New', monospace">Courier New</option>
-            <option value="Impact, Haettenschweiler, sans-serif">Impact</option>
-          </select>
-          <div class="text-toggles" role="group" aria-label="Font style">
-            <button class="text-toggle" id="bold-toggle" type="button" aria-pressed="false">Bold</button>
-            <button class="text-toggle" id="italic-toggle" type="button" aria-pressed="false">Italics</button>
-          </div>
-          <label class="color-control" for="font-color">
-            <span>Font color</span>
-            <input id="font-color" type="color" value="#000000" aria-label="Font color">
-          </label>
-          <button class="control-button" id="export-pdf" type="button">Export 18 × 24 PDF</button>
-        </aside>
-        <section class="artwork" aria-label="Generated alphabet">
-          <div class="artwork-header">
-            <p class="artwork-metadata" id="artwork-metadata" aria-live="polite">No audio selected / Helvetica</p>
-          </div>
-          <canvas id="letter-canvas" width="1400" height="1180" aria-label="Alphabet generated from the uploaded audio waveform">
-            The generated alphabet appears here.
-          </canvas>
-        </section>
-      </main>
-      <a class="about-link" href="#about">About</a>
-    </div>
-
-    <section id="about-page" class="about-page" aria-labelledby="about-title" hidden>
-      <header class="about-header">
-        <a class="back-link" href="#main" aria-label="Back to the main page">←</a>
-        <span class="about-wordmark">wavetype</span>
-      </header>
-      <main class="about-content">
-        <h1 id="about-title">How it works</h1>
-
-        <article class="about-step">
-          <div>
-            <h2>Split the track</h2>
-            <p>The full duration is divided into 26 equal-time segments, one for each letter from A to Z. Each segment is sampled in 56 time bins. The strongest signed waveform sample in each bin records both its amplitude and whether it is above or below zero. Samples are normalized by the track’s 94th-percentile peak and clamped to −1…1.</p>
-          </div>
-          <figure>
-            <svg class="about-diagram" viewBox="0 0 728 108" role="img" aria-labelledby="segment-diagram-title">
-              <title id="segment-diagram-title">An audio waveform divided into 26 equal segments</title>
-              <defs>
-                <pattern id="segment-grid" width="28" height="108" patternUnits="userSpaceOnUse">
-                  <path d="M28 0V108" class="diagram-gridline" />
-                </pattern>
-              </defs>
-              <rect x="0" y="0" width="728" height="108" fill="url(#segment-grid)" />
-              <path class="diagram-wave" d="M0 54h18l6-12 8 25 9-51 9 68 10-48 8 28 8-12h14l7-21 8 43 9-54 9 59 9-40 8 17h15l8-10 8 20 9-46 9 48 9-25 8 13h15l8-34 9 62 8-70 10 54 8-26 9 14h13l9-10 8 32 9-58 9 69 9-47 8 22h15l8-20 8 39 9-57 9 67 9-42 9 13h13l9-35 8 51 9-63 9 71 8-47 10 23h13l8-12 9 28 8-45 10 51 9-31 8 9h15l8-23 9 46 8-58 10 62 8-42 9 15h15l9-12 8 26 9-52 8 65 9-39 9 17h15l8-27 9 48 9-57 9 70 8-43 9 19h15l8-15 9 32 9-55 8 66 9-36 9 14h15l8-28 9 47 8-57 9 66 9-42 9 18h17" />
-            </svg>
-            <figcaption>One continuous track → 26 equal slices → one slice per letter</figcaption>
-          </figure>
-        </article>
-
-        <article class="about-step">
-          <div>
-            <h2>Measure spectral brightness</h2>
-            <p>For each segment, up to four 2,048-sample windows are Hann-windowed and analyzed with an FFT. Their magnitude-weighted mean frequencies (spectral centroids) are averaged, then logarithmically mapped from 250–7,000 Hz to a 0–1 brightness value. That sets the segment’s influence multiplier from 0.55× to 1.7×: brighter segments warp their letter more.</p>
-          </div>
-          <figure>
-            <svg class="about-diagram spectrum-diagram" viewBox="0 0 728 142" role="img" aria-labelledby="spectrum-diagram-title">
-              <title id="spectrum-diagram-title">Low and high frequency energy with a spectral centroid</title>
-              <path class="diagram-axis" d="M32 116H696M32 116V18" />
-              <path class="diagram-spectrum" d="M32 112c28-2 34-4 44-32s20-50 37-48 18 42 28 67 20 15 31 9 18-21 27-21 14 18 25 21 21-1 35-1 16 6 29 7 28-2 48-3 19-25 31-31 18 8 26 25 18 11 31 7 24-19 38-20 17 20 31 24 31 1 44-2 17 1 27-2 28-4 48 0" />
-              <path class="diagram-centroid" d="M373 23V116" />
-              <text class="diagram-label" x="32" y="137">LOW FREQUENCIES</text>
-              <text class="diagram-label" x="696" y="137" text-anchor="end">HIGH FREQUENCIES</text>
-              <text class="diagram-label" x="382" y="32">spectral centroid</text>
-            </svg>
-            <figcaption>Frequency content sets how strongly each letter responds to its waveform</figcaption>
-          </figure>
-        </article>
-
-        <article class="about-step">
-          <div>
-            <h2>Warp each letter</h2>
-            <p>The chosen typeface, weight, italic setting, and color are rasterized into a square glyph, then split into 56 vertical strips. For normalized waveform sample <em>s</em> and brightness multiplier <em>b</em>, each strip is scaled vertically by <code>1 + |s| × 0.42 × b</code> and shifted by <code>s × 20 × b</code> pixels. Strips stay clipped to their letter’s square.</p>
-          </div>
-          <figure>
-            <svg class="about-diagram warp-diagram" viewBox="0 0 728 160" role="img" aria-labelledby="warp-diagram-title">
-              <title id="warp-diagram-title">A letter split into strips and warped by waveform samples</title>
-              <rect class="diagram-cell" x="28" y="12" width="132" height="132" />
-              <text class="diagram-letter" x="94" y="118" text-anchor="middle">A</text>
-              <path class="diagram-slices" d="M44 12V144M60 12V144M76 12V144M92 12V144M108 12V144M124 12V144M140 12V144" />
-              <path class="diagram-arrow" d="M190 78h92m-12-10 12 10-12 10" />
-              <path class="diagram-samples" d="M322 78v-25m20 25V32m20 46v-11m20 11V18m20 60V42m20 36V28m20 50V60m20 18V22m20 56V46m20 32V14m20 64V38m20 40V26m20 52V58m20 20V32m20 46V18" />
-              <path class="diagram-baseline" d="M312 78H642" />
-              <text class="diagram-label" x="477" y="118" text-anchor="middle">56 columns · signed height × brightness</text>
-            </svg>
-            <figcaption>Column height and direction drive vertical stretch and shift</figcaption>
-          </figure>
-        </article>
-
-      </main>
-    </section>
+    <main>
+      <iframe src="StrumType/" title="StrumType alphabet editor"></iframe>
+    </main>
   </body>
 </html>
